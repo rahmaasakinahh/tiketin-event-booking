@@ -1,0 +1,12 @@
+<?php
+namespace App\Controllers\Manage;
+use App\Services\BookingService;
+class Transactions extends Portal {
+    private function bookingsQuery(){return scope_events(db_connect()->table('bookings b')->select('b.*,e.event_name')->join('events e','e.id=b.event_id'),'b.event_id');}
+    private function paymentsQuery(){return scope_events(db_connect()->table('payments p')->select('p.*,b.booking_code,b.status AS booking_status,b.expired_at,e.event_name')->join('bookings b','b.id=p.booking_id')->join('events e','e.id=b.event_id'),'b.event_id');}
+    public function index(){ $q=trim((string)$this->request->getGet('q'));$b=$this->bookingsQuery();if($q!=='')$b->groupStart()->like('b.booking_code',$q)->orLike('b.customer_name',$q)->orLike('e.event_name',$q)->groupEnd();return $this->portal('bookings',['title'=>'Pesanan','rows'=>$b->orderBy('b.id','DESC')->limit(200)->get()->getResultArray(),'q'=>$q]); }
+    public function show(int $id){$b=$this->bookingsQuery()->where('b.id',$id)->get()->getRowArray();if(!$b)$this->missing();$db=db_connect();return $this->portal('booking_detail',['title'=>'Detail booking','b'=>$b,'items'=>$db->table('booking_items')->where('booking_id',$id)->get()->getResultArray(),'payments'=>$this->paymentsQuery()->where('b.id',$id)->get()->getResultArray(),'tickets'=>$db->table('e_tickets t')->select('t.ticket_code,t.attendee_name,t.status')->join('booking_items i','i.id=t.booking_item_id')->where('i.booking_id',$id)->get()->getResultArray()]);}
+    public function payments(){return $this->portal('payments',['title'=>'Pembayaran','rows'=>$this->paymentsQuery()->orderBy('p.id','DESC')->limit(200)->get()->getResultArray()]);}
+    public function verify(int $id){$p=$this->paymentsQuery()->where('p.id',$id)->get()->getRowArray();if(!$p)$this->missing();if($p['payment_status']!=='pending'||$p['booking_status']!=='pending')return $this->fail('Pembayaran tidak sedang menunggu verifikasi.');try{(new BookingService())->settle($id,(int)session('uid'));}catch(\Throwable $e){log_message('error',$e->getMessage());return $this->fail('Verifikasi gagal. Pastikan pesanan belum kedaluwarsa dan nominal sesuai.');}audit('payment.verified','Payment '.$id);return $this->ok('manage/payments','Pembayaran terverifikasi. E-ticket tersedia.');}
+    public function logs(){return $this->portal('payment_logs',['title'=>'Log webhook','rows'=>db_connect()->table('payment_logs l')->select('l.*,p.payment_reference')->join('payments p','p.id=l.payment_id','left')->orderBy('l.id','DESC')->limit(200)->get()->getResultArray()]);}
+}

@@ -1,0 +1,4 @@
+<?php
+namespace App\Models;
+use CodeIgniter\Model;
+class UserModel extends Model{protected $table='users';protected $allowedFields=['role_id','name','email','password','phone','status','reset_hash','reset_expires','session_version']; }

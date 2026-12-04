@@ -1,0 +1,8 @@
+<?php
+namespace App\Controllers;
+use App\Models\EventModel;
+class Events extends BaseController{
+ public function home(){return $this->page('public/home',['events'=>(new EventModel())->catalog()->orderBy('sold','DESC')->orderBy('event_date')->findAll(8),'categories'=>db_connect()->table('event_categories')->get()->getResultArray(),'title'=>'TIKETIN — Feel the live.']);}
+ public function index(){$m=(new EventModel())->catalog();$q=trim((string)$this->request->getGet('q'));$cat=(int)$this->request->getGet('category');$city=trim((string)$this->request->getGet('city'));$price=$this->request->getGet('price');$date=$this->request->getGet('date');if($q!=='')$m->groupStart()->like('events.event_name',$q)->orLike('events.description',$q)->orLike('events.venue',$q)->groupEnd();if($cat)$m->where('events.category_id',$cat);if($city!=='')$m->like('events.city',$city);if(is_string($price)&&ctype_digit($price))$m->where('(SELECT MIN(price) FROM ticket_categories tc WHERE tc.event_id=events.id AND tc.status=\'active\') <=',(int)$price);if(is_string($date)&&preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date))$m->where('events.event_date >=',$date);$m->orderBy('event_date');$events=$m->paginate(12);return $this->page('public/catalog',['title'=>'Explore events','events'=>$events,'pager'=>$m->pager,'categories'=>db_connect()->table('event_categories')->get()->getResultArray(),'q'=>$q,'cat'=>$cat,'city'=>$city,'price'=>$price,'date'=>$date]);}
+ public function detail(string $slug){$e=(new EventModel())->catalog()->where('events.slug',$slug)->first();if(!$e)$this->missing();return $this->page('public/detail',['title'=>$e['event_name'],'e'=>$e,'tiers'=>db_connect()->table('ticket_categories')->where('event_id',$e['id'])->orderBy('price')->get()->getResultArray()]);}
+}

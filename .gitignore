@@ -1,0 +1,34 @@
+.env
+/vendor/
+/writable/*
+!/writable/.htaccess
+/public/uploads/
+/node_modules/
+
+# environment
+.env
+.env.*
+
+# dependencies
+/vendor/
+/node_modules/
+
+# writable
+/writable/cache/*
+/writable/logs/*
+/writable/session/*
+/writable/uploads/*
+/writable/outbox/*
+/writable/debugbar/*
+
+# ide
+.vscode/
+.idea/
+
+# operating system
+.DS_Store
+Thumbs.db
+
+# temporary files
+*.log
+*.tmp

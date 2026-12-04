@@ -1,0 +1,1 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>403 — Akses ditolak</title></head><body><h1>403 — Akses ditolak</h1><p>Role akun ini tidak memiliki izin mengakses halaman tersebut.</p><a href="<?= site_url('/') ?>">Kembali ke beranda</a></body></html>
